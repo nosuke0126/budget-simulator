@@ -1,1 +1,726 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>もしあなたが総理大臣なら？国家予算100兆円シミュレーター</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-slow': 'bounce 2s infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* カスタムスライダーのスタイリング（スマホでの操作性重視） */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 12px;
+            border-radius: 999px;
+            background: #334155;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 4px solid #0f172a;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+            cursor: pointer;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+            background: #f472b6;
+            box-shadow: 0 0 15px rgba(244, 114, 182, 0.9);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 4px solid #0f172a;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+            cursor: pointer;
+        }
+        /* ニュース速報風テロップアニメーション */
+        @keyframes ticker {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .animate-ticker {
+            display: inline-block;
+            white-space: nowrap;
+            animation: ticker 18s linear infinite;
+        }
+        /* 背景のグリッドパターン */
+        .bg-grid {
+            background-size: 24px 24px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 bg-grid min-h-screen flex flex-col justify-between selection:bg-pink-500 selection:text-white">
 
+    <!-- ヘッダー -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="bg-gradient-to-r from-cyan-400 to-pink-500 text-slate-950 font-black text-xs px-2 py-0.5 rounded-full">SIMULATOR</span>
+                <h1 class="font-black text-sm sm:text-base tracking-tight text-white">国家予算100兆円シミュレーター</h1>
+            </div>
+            <button onclick="toggleInfoModal(true)" class="text-xs bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1">
+                <span>🗳️ 選挙豆知識</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテナ -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 py-6 sm:py-10">
+
+        <!-- ==========================================
+             1. オープニング画面
+             ========================================== -->
+        <section id="screen-intro" class="space-y-8 animate-fade-in">
+            <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+                <!-- 装飾バッジ -->
+                <div class="inline-flex items-center gap-2 bg-pink-500/10 border border-pink-500/30 text-pink-400 text-xs font-bold px-3 py-1 rounded-full mb-4">
+                    <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+                    緊急速報：内閣総辞職によりあなたが新総理に指名されました
+                </div>
+
+                <h2 class="text-2xl sm:text-4xl font-black leading-tight mb-4 bg-gradient-to-r from-white via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+                    今の政治、なんかおかしくない？<br>
+                    じゃあ今日からあなたが総理大臣です。
+                </h2>
+
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                    「税金の使い道が納得いかない」「もっと若者に予算を使え！」——その不満、今日あなたが解決してください。<br>
+                    日本の国家予算<span class="text-cyan-400 font-bold">100兆円</span>を5つの分野に自由に配分し、<span class="text-pink-400 font-bold">3年後の日本がどうなるか</span>をシミュレーションします！
+                </p>
+
+                <!-- ルール3ステップ -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-2xl mb-1">🎛️</div>
+                        <div class="font-bold text-sm text-cyan-300 mb-1">1. 100兆円を配分</div>
+                        <p class="text-xs text-slate-400">スライダーで5つの政策に予算を割り振ろう。借金（赤字国債）も一応可能…？</p>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-2xl mb-1">📊</div>
+                        <div class="font-bold text-sm text-pink-300 mb-1">2. 支持率がリアルタイム変動</div>
+                        <p class="text-xs text-slate-400">あちらを立てればこちらが立たず！世代ごとのリアルな反応をチェック。</p>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-2xl mb-1">📺</div>
+                        <div class="font-bold text-sm text-amber-300 mb-1">3. 3年後のニュース速報</div>
+                        <p class="text-xs text-slate-400">あなたの政治タイプ診断と、現実の選挙で注目すべきポイントがわかります。</p>
+                    </div>
+                </div>
+
+                <button onclick="startGame()" class="w-full py-4 px-6 bg-gradient-to-r from-cyan-500 via-blue-500 to-pink-500 hover:from-cyan-400 hover:to-pink-400 text-white font-black text-lg sm:text-xl rounded-2xl shadow-lg shadow-cyan-500/25 transform transition active:scale-95 flex items-center justify-center gap-2">
+                    <span>🏛️ 総理に就任する（スタート）</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             2. 予算配分シミュレーター画面
+             ========================================== -->
+        <section id="screen-simulator" class="hidden space-y-6">
+            
+            <!-- ステータスバー（追従型ダッシュボード） -->
+            <div class="bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-3xl p-4 sm:p-5 shadow-xl sticky top-14 z-30">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span class="text-xs text-slate-400 font-bold block">現在の予算合計（目安：100兆円）</span>
+                        <div class="flex items-baseline gap-1">
+                            <span id="total-budget-display" class="text-3xl sm:text-4xl font-black text-cyan-400 transition-colors">100</span>
+                            <span class="text-sm font-bold text-slate-400">/ 100 兆円</span>
+                        </div>
+                    </div>
+                    <button onclick="resetBudgets()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl font-bold transition">
+                        🔄 初期値に戻す
+                    </button>
+                </div>
+
+                <!-- 予算オーバー / 余剰アラート -->
+                <div id="budget-alert" class="text-xs font-bold px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 mb-4 transition-all">
+                    ✅ 健全財政：100兆円ぴったりに収まっています！
+                </div>
+
+                <!-- リアルタイム支持率ゲージ（3指標） -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-2 border-t border-slate-800">
+                    <!-- 若者支持率 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-cyan-300">📱 若者支持</span>
+                            <span id="stat-youth-val" class="text-white">50%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                            <div id="stat-youth-bar" class="bg-cyan-400 h-full rounded-full transition-all duration-300" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <!-- シニア支持率 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-amber-300">🍵 シニア支持</span>
+                            <span id="stat-senior-val" class="text-white">50%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                            <div id="stat-senior-bar" class="bg-amber-400 h-full rounded-full transition-all duration-300" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <!-- 経済・将来性 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-pink-300">📈 経済・未来</span>
+                            <span id="stat-economy-val" class="text-white">50%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                            <div id="stat-economy-bar" class="bg-pink-400 h-full rounded-full transition-all duration-300" style="width: 50%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5つの予算スライダーカード -->
+            <div class="space-y-4" id="sliders-container">
+                <!-- JavaScriptで動的に5項目を生成 -->
+            </div>
+
+            <!-- 閣議決定ボタン -->
+            <div class="pt-4 pb-8">
+                <button id="decide-btn" onclick="submitBudget()" class="w-full py-4 px-6 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-400 hover:to-indigo-400 text-white font-black text-lg sm:text-xl rounded-2xl shadow-lg shadow-pink-500/30 transform transition active:scale-95 flex items-center justify-center gap-2">
+                    <span>🔨 この予算で閣議決定する！（3年後へ）</span>
+                </button>
+                <p id="over-limit-hint" class="hidden text-center text-xs text-rose-400 font-bold mt-2">
+                    ※合計が130兆円を超えると財務省がストライキを起こすため閣議決定できません！
+                </p>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             3. 結果発表画面（3年後のニュース速報＆診断）
+             ========================================== -->
+        <section id="screen-result" class="hidden space-y-6 animate-fade-in">
+            
+            <!-- 突発ハプニングイベントバナー -->
+            <div class="bg-amber-500/10 border-2 border-amber-500/50 rounded-2xl p-4 flex items-start gap-3">
+                <div class="text-3xl" id="event-icon">⚡</div>
+                <div>
+                    <div class="text-xs font-black text-amber-400 uppercase tracking-wider">任期中の突発ハプニング発生！</div>
+                    <h3 id="event-title" class="font-bold text-white text-base sm:text-lg">イベント名</h3>
+                    <p id="event-desc" class="text-xs sm:text-sm text-slate-300 mt-1">イベントの結果説明</p>
+                </div>
+            </div>
+
+            <!-- 3年後のニュース速報風カード -->
+            <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl overflow-hidden shadow-2xl">
+                <!-- テレビ局風トップバー -->
+                <div class="bg-red-600 text-white px-4 py-2 flex items-center justify-between">
+                    <div class="flex items-center gap-2 font-black text-sm tracking-wider">
+                        <span class="bg-white text-red-600 px-1.5 py-0.5 rounded text-xs">速報</span>
+                        <span>JNN 3年後の日本ニュース</span>
+                    </div>
+                    <span class="text-xs font-bold opacity-90">2029年 特別番組</span>
+                </div>
+                <!-- 流れるテロップ -->
+                <div class="bg-slate-950 py-1.5 overflow-hidden border-b border-slate-800">
+                    <div id="news-ticker" class="animate-ticker text-xs font-bold text-amber-300">
+                        【速報】新内閣の予算編成から3年が経過…国民生活に大きな変化が現れています…
+                    </div>
+                </div>
+
+                <!-- ニュース本編 -->
+                <div class="p-6 sm:p-8 space-y-4">
+                    <div class="inline-block bg-slate-800 text-cyan-400 text-xs font-bold px-3 py-1 rounded-full">
+                        あなたの政治家タイプ診断
+                    </div>
+                    <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-white leading-snug">
+                        『〇〇総理』誕生！
+                    </h2>
+                    <div id="result-headline" class="p-4 bg-slate-950/80 border-l-4 border-pink-500 rounded-r-xl font-bold text-base sm:text-lg text-pink-200">
+                        ニュースの見出しがここに入ります
+                    </div>
+                    <p id="result-body" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        ニュースの本文解説がここに入ります。
+                    </p>
+
+                    <!-- 最終支持率リザルト -->
+                    <div class="bg-slate-950 rounded-2xl p-4 border border-slate-800 mt-4">
+                        <div class="text-xs font-bold text-slate-400 mb-3 text-center">3年後の最終支持率＆国力スコア</div>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-slate-900 p-3 rounded-xl">
+                                <div class="text-xs text-cyan-400 font-bold">📱 若者支持</div>
+                                <div id="final-youth" class="text-xl sm:text-2xl font-black text-white mt-1">0%</div>
+                            </div>
+                            <div class="bg-slate-900 p-3 rounded-xl">
+                                <div class="text-xs text-amber-400 font-bold">🍵 シニア支持</div>
+                                <div id="final-senior" class="text-xl sm:text-2xl font-black text-white mt-1">0%</div>
+                            </div>
+                            <div class="bg-slate-900 p-3 rounded-xl">
+                                <div class="text-xs text-pink-400 font-bold">📈 経済・未来</div>
+                                <div id="final-economy" class="text-xl sm:text-2xl font-black text-white mt-1">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 現実の選挙・投票アクションガイド（中立的アドバイス） -->
+            <div class="bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/30 rounded-3xl p-6 space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🗳️</span>
+                    <h3 class="font-black text-lg text-white">現実の選挙で投票先を選ぶヒント</h3>
+                </div>
+                <p id="election-advice" class="text-sm text-slate-300 leading-relaxed">
+                    アドバイス文面
+                </p>
+                <div class="bg-slate-950/60 rounded-2xl p-4 text-xs text-slate-400 space-y-2 border border-slate-800">
+                    <div class="font-bold text-cyan-300">💡 実はカンタン！投票に行くときのポイント</div>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><strong class="text-slate-200">投票入場券をなくしてもOK！</strong> 身分証があれば投票所で本人確認して投票できます。</li>
+                        <li><strong class="text-slate-200">当日は予定があってもOK！</strong> 選挙日の約2週間前から毎日「期日前投票」ができます（ショッピングモール内の投票所も増加中）。</li>
+                        <li><strong class="text-slate-200">迷ったら「ボートマッチ」を活用！</strong> 「選挙ドットコム」や各新聞社のサイトで、10〜20問の質問に答えるだけで自分の考えに近い政党がわかります。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- アクションボタン（SNSシェア＆リトライ） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-10">
+                <button onclick="copyShareText()" class="py-4 px-6 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black rounded-2xl shadow-lg shadow-cyan-500/20 transition transform active:scale-95 flex items-center justify-center gap-2">
+                    <span>📋 結果をX(Twitter)用にコピー</span>
+                </button>
+                <button onclick="retryGame()" class="py-4 px-6 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl border border-slate-700 transition transform active:scale-95 flex items-center justify-center gap-2">
+                    <span>🔄 別の予算でやり直す</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+        <p>※本シミュレーターは政治の仕組みやトレードオフ（財源の限界）を楽しく理解するためのフィクションです。</p>
+    </footer>
+
+    <!-- ==========================================
+         モーダル：選挙豆知識
+         ========================================== -->
+    <div id="info-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-black text-lg text-cyan-400">🗳️ なぜ「100兆円」なの？現実の予算豆知識</h3>
+                <button onclick="toggleInfoModal(false)" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-300 leading-relaxed max-h-[65vh] overflow-y-auto pr-1">
+                <p>
+                    日本の国の予算（一般会計）は、現在<strong class="text-white">約110兆円規模</strong>です。しかし、そのうち約3分の1は「社会保障（年金・医療・介護）」、約4分の1は「過去の借金（国債）の返済」にすでに決まって使われています。
+                </p>
+                <p>
+                    つまり、総理大臣が「子育てに使おう！」「減税しよう！」と自由に動かせるお金は<strong class="text-pink-400">実はかなり限られている</strong>のが現実です。
+                </p>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
+                    <div class="font-bold text-amber-300">🤔 財源をどうするかが政党の腕の見せ所！</div>
+                    <p class="text-slate-400">「増税してでも福祉を充実させるか」「国債（借金）を発行してでも今すぐ減税・投資するか」「別の予算を削るか」——この選択の違いが、選挙で各政党が戦っている一番のポイントです。</p>
+                </div>
+            </div>
+            <button onclick="toggleInfoModal(false)" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl">
+                閉じる
+            </button>
+        </div>
+    </div>
+
+    <!-- コピー完了トースト通知 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-slate-950 font-black text-sm px-6 py-3 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        ✅ シェア用テキストをコピーしました！SNSに貼り付けてね！
+    </div>
+
+    <!-- ==========================================
+         JavaScript ロジック
+         ========================================== -->
+    <script>
+        // 予算項目の定義データ
+        const budgetItems = [
+            {
+                id: 'childcare',
+                icon: '👶',
+                name: '子育て・教育',
+                desc: '大学の授業料無償化、児童手当の大幅アップ、給食費ゼロなど',
+                color: 'text-cyan-400',
+                defaultVal: 20
+            },
+            {
+                id: 'welfare',
+                icon: '👴',
+                name: '年金・医療・介護',
+                desc: '病院の窓口負担軽減、年金額の維持、介護スタッフの給料アップ',
+                color: 'text-amber-400',
+                defaultVal: 20
+            },
+            {
+                id: 'taxcut',
+                icon: '💴',
+                name: '減税・現金給付',
+                desc: '消費税の引き下げ、所得税減税で今すぐの手取り・バイト代アップ',
+                color: 'text-emerald-400',
+                defaultVal: 20
+            },
+            {
+                id: 'defense',
+                icon: '🛡️',
+                name: '防衛・外交',
+                desc: '自衛隊の装備強化、サイバー防衛、海外との同盟強化・エネルギー確保',
+                color: 'text-indigo-400',
+                defaultVal: 20
+            },
+            {
+                id: 'future',
+                icon: '🚀',
+                name: '未来投資・DX',
+                desc: 'AI・半導体開発、スタートアップ支援、再生可能エネルギー推進',
+                color: 'text-pink-400',
+                defaultVal: 20
+            }
+        ];
+
+        // 現在の配分状態
+        let currentBudgets = {};
+        let currentStats = { youth: 50, senior: 50, economy: 50 };
+        let lastDiagnosisTitle = '';
+
+        // 初期化処理
+        function initApp() {
+            const container = document.getElementById('sliders-container');
+            container.innerHTML = '';
+
+            budgetItems.forEach(item => {
+                currentBudgets[item.id] = item.defaultVal;
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 transition hover:border-slate-700';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl sm:text-3xl bg-slate-950 p-2 rounded-xl border border-slate-800">${item.icon}</span>
+                            <div>
+                                <h3 class="font-black text-base sm:text-lg ${item.color}">${item.name}</h3>
+                                <p class="text-xs text-slate-400">${item.desc}</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span id="val-${item.id}" class="text-2xl sm:text-3xl font-black text-white">${item.defaultVal}</span>
+                            <span class="text-xs font-bold text-slate-400 block">兆円</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center gap-3">
+                        <button onclick="adjustBudget('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center shrink-0 active:scale-90">-</button>
+                        <input type="range" id="slider-${item.id}" min="0" max="60" step="1" value="${item.defaultVal}" 
+                               oninput="handleSliderChange('${item.id}', this.value)">
+                        <button onclick="adjustBudget('${item.id}', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center shrink-0 active:scale-90">+</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            updateDashboard();
+        }
+
+        // スライダー変更時の処理
+        function handleSliderChange(id, value) {
+            currentBudgets[id] = parseInt(value, 10);
+            document.getElementById(`val-${id}`).textContent = currentBudgets[id];
+            updateDashboard();
+        }
+
+        // +/-ボタンでの微調整
+        function adjustBudget(id, delta) {
+            let newVal = currentBudgets[id] + delta;
+            if (newVal < 0) newVal = 0;
+            if (newVal > 60) newVal = 60;
+            currentBudgets[id] = newVal;
+            document.getElementById(`slider-${id}`).value = newVal;
+            document.getElementById(`val-${id}`).textContent = newVal;
+            updateDashboard();
+        }
+
+        // 初期値リセット
+        function resetBudgets() {
+            budgetItems.forEach(item => {
+                currentBudgets[item.id] = item.defaultVal;
+                document.getElementById(`slider-${item.id}`).value = item.defaultVal;
+                document.getElementById(`val-${item.id}`).textContent = item.defaultVal;
+            });
+            updateDashboard();
+        }
+
+        // ダッシュボード（合計額＆リアルタイム支持率）の計算と更新
+        function updateDashboard() {
+            const total = Object.values(currentBudgets).reduce((sum, val) => sum + val, 0);
+            const totalDisplay = document.getElementById('total-budget-display');
+            const alertBox = document.getElementById('budget-alert');
+            const decideBtn = document.getElementById('decide-btn');
+            const overHint = document.getElementById('over-limit-hint');
+
+            totalDisplay.textContent = total;
+
+            // 予算合計に応じたアラート表示
+            if (total === 100) {
+                totalDisplay.className = 'text-3xl sm:text-4xl font-black text-emerald-400 transition-colors';
+                alertBox.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 mb-4';
+                alertBox.textContent = '✅ 健全財政：100兆円ぴったりに収まっています！';
+            } else if (total < 100) {
+                totalDisplay.className = 'text-3xl sm:text-4xl font-black text-cyan-400 transition-colors';
+                alertBox.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 mb-4';
+                alertBox.textContent = `💰 残りあと ${100 - total} 兆円使えます！（余らせると「ケチな緊縮財政」と批判されるかも？）`;
+            } else if (total <= 130) {
+                totalDisplay.className = 'text-3xl sm:text-4xl font-black text-amber-400 transition-colors';
+                alertBox.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 mb-4';
+                alertBox.textContent = `⚠️ 予算 ${total - 100}兆円オーバー！【赤字国債（借金）発行モード】今は人気が出ますが将来にツケが回ります…`;
+            } else {
+                totalDisplay.className = 'text-3xl sm:text-4xl font-black text-rose-500 transition-colors';
+                alertBox.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 mb-4';
+                alertBox.textContent = `🚨 限界突破（${total}兆円）！これ以上の借金は国債暴落のため閣議決定できません！`;
+            }
+
+            // 130兆円超えのボタン制御
+            if (total > 130) {
+                decideBtn.disabled = true;
+                decideBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                overHint.classList.remove('hidden');
+            } else {
+                decideBtn.disabled = false;
+                decideBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                overHint.classList.add('hidden');
+            }
+
+            // リアルタイム支持率ロジック（ベース50点からの加減算）
+            const { childcare, welfare, taxcut, defense, future } = currentBudgets;
+            const overBudget = Math.max(0, total - 100);
+
+            // 若者支持：子育て・減税・未来投資で上がり、年金偏重や過度な借金で下がる
+            let youth = 35 + (childcare * 1.1) + (taxcut * 0.9) + (future * 0.6) - (welfare * 0.4) - (overBudget * 0.3);
+            // シニア支持：年金医療・防衛・減税で上がり、年金削減で急落
+            let senior = 30 + (welfare * 1.4) + (defense * 0.5) + (taxcut * 0.5) - (childcare * 0.2);
+            // 経済・将来性：未来投資・子育て・防衛で上がり、過度な借金（バラマキ）で急落
+            let economy = 35 + (future * 1.3) + (childcare * 0.6) + (defense * 0.4) + (taxcut * 0.3) - (overBudget * 1.1);
+
+            // 0〜100%にクランプ
+            currentStats.youth = Math.min(100, Math.max(0, Math.round(youth)));
+            currentStats.senior = Math.min(100, Math.max(0, Math.round(senior)));
+            currentStats.economy = Math.min(100, Math.max(0, Math.round(economy)));
+
+            // UI反映
+            document.getElementById('stat-youth-val').textContent = `${currentStats.youth}%`;
+            document.getElementById('stat-youth-bar').style.width = `${currentStats.youth}%`;
+
+            document.getElementById('stat-senior-val').textContent = `${currentStats.senior}%`;
+            document.getElementById('stat-senior-bar').style.width = `${currentStats.senior}%`;
+
+            document.getElementById('stat-economy-val').textContent = `${currentStats.economy}%`;
+            document.getElementById('stat-economy-bar').style.width = `${currentStats.economy}%`;
+        }
+
+        // 画面遷移：スタート
+        function startGame() {
+            document.getElementById('screen-intro').classList.add('hidden');
+            document.getElementById('screen-simulator').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 結果生成＆画面遷移：閣議決定
+        function submitBudget() {
+            const total = Object.values(currentBudgets).reduce((sum, val) => sum + val, 0);
+            const { childcare, welfare, taxcut, defense, future } = currentBudgets;
+
+            // 1. 突発ハプニングイベントの抽選と判定
+            const events = [
+                {
+                    icon: '💱',
+                    title: '歴史的な円安＆物価高が急加速！',
+                    check: () => taxcut >= 25 || future >= 25,
+                    good: '減税と国内投資への大胆な予算配分が功を奏し、国民の生活防衛と企業の国内回帰に成功しました！',
+                    bad: '減税や成長投資が足りず、給料が上がらないまま物価だけが上昇。SNSで「#手取り増やせ」がトレンド1位に！'
+                },
+                {
+                    icon: '🤖',
+                    title: '世界的なAI・ロボット革命が到来！',
+                    check: () => future >= 25 && childcare >= 20,
+                    good: '未来投資と教育予算への集中投資により、日本発のAIスタートアップが世界を席巻！人手不足も一気に解消しました。',
+                    bad: 'IT・教育予算を削っていたため日本だけデジタル化に取り残され、海外サービスへの支払いで国富が流出…！'
+                },
+                {
+                    icon: '🌪️',
+                    title: '想定外の巨大災害＆国際情勢の緊迫化！',
+                    check: () => defense >= 22 && total <= 105,
+                    good: '日頃からの防衛・危機管理投資と健全な財政余力のおかげで、迅速な救助活動と外交交渉を乗り切りました！',
+                    bad: '防衛・危機管理予算の削減と財政余裕のなさから初動が遅れ、野党とメディアから連日の集中砲火を浴びました！'
+                },
+                {
+                    icon: '👶',
+                    title: '出生数の速報値が発表！少子化対策の真価が問われる',
+                    check: () => childcare >= 28,
+                    good: '大学無償化や児童手当の大幅拡充が若者の結婚・出産を後押しし、30年ぶりに婚姻数が増加に転じました！',
+                    bad: '子育て予算が後回しにされた結果、若者の将来不安が拡大。「この国で子どもを育てるのは無理」と諦めムードに…。'
+                }
+            ];
+
+            const randomEvent = events[Math.floor(Math.random() * events.length)];
+            const isEventSuccess = randomEvent.check();
+            document.getElementById('event-icon').textContent = randomEvent.icon;
+            document.getElementById('event-title').textContent = randomEvent.title;
+            document.getElementById('event-desc').textContent = isEventSuccess ? `【対応成功】${randomEvent.good}` : `【苦戦】${randomEvent.bad}`;
+
+            // 2. 政治タイプ＆ニュース速報の診断ロジック
+            let title = '';
+            let headline = '';
+            let body = '';
+            let advice = '';
+
+            // 最も高い項目と低い項目を特定
+            const entries = Object.entries(currentBudgets);
+            entries.sort((a, b) => b[1] - a[1]);
+            const topId = entries[0][0];
+            const topVal = entries[0][1];
+            const bottomId = entries[entries.length - 1][0];
+            const bottomVal = entries[entries.length - 1][1];
+
+            if (total >= 115) {
+                title = '『バラマキ・ポピュリスト総理』';
+                headline = '「とにかく全部配れ！」空前の赤字国債発行で一時天国、3年後にハイパーインフレ危機！';
+                body = `合計${total}兆円という超大型予算を強行！就任1年目は減税や給付金でお祭り騒ぎになりましたが、3年後には国の借金膨張により円の信用が暴落。スーパーの卵が1パック800円になり、財務省の前でデモが発生しています。`;
+                advice = '「減税も福祉も全部やります！」という耳障りのいい公約を掲げる政党を見たら、必ず「その財源はどこから出すのか？（増税・国債・歳出削減）」をチェックする癖をつけましょう！';
+            } else if (total <= 85) {
+                title = '『超緊縮・ドケチ財務大臣総理』';
+                headline = '予算を大幅カットして黒字化達成！しかし街から活気が消え支持率は低迷…';
+                body = `100兆円の予算のうち${100 - total}兆円も使わずに残すという超節約術を披露。「国の借金は減ったが、国民の財布も冷え切った」と批判され、若者からもシニアからも「もっとお金を回してくれ！」と総スカンを食らっています。`;
+                advice = '国の財政規律（借金を減らすこと）を重視する保守的なスタンスです。実際の選挙では「将来世代にツケを残さない財政健全化」を掲げる政党の公約があなたの考えに近いです。';
+            } else if (topId === 'childcare' && topVal >= 30) {
+                title = '『若者全振り・少子化突破総理』';
+                headline = '大学無償化＆子育て支援に30兆円超を投入！渋谷・新宿で若者支持率が過去最高に';
+                body = `「日本の未来は若者にある！」と子育て・教育に予算を集中投下。現役世代からは「神総理！」と熱狂的な支持を集めましたが、一方で削られた${getItemName(bottomId)}の関係者からは「切り捨てられた」と猛反発を受けています。`;
+                advice = 'あなたは「シルバー民主主義（高齢者偏重）」を打破したいタイプ！選挙では「教育無償化」「子育て支援の所得制限撤廃」「現役世代の社会保険料引き下げ」を最優先に掲げる政党を探してみましょう。';
+            } else if (topId === 'taxcut' && topVal >= 30) {
+                title = '『手取り爆増・減税ファイター総理』';
+                headline = '消費税ダウン＆大型減税を断行！消費が爆発するも、公共サービスはセルフサービス化！？';
+                body = `「税金が高すぎる！」という国民の怒りに応え、減税・給付に予算を全振り。手取りが増えたことで街に活気が戻りましたが、財源不足で${getItemName(bottomId)}の予算が削られ、行政サービスの縮小に国民が戸惑い始めています。`;
+                advice = '「小さな政府・減税路線」を好むタイプです。現実の選挙では「消費税減税」「所得税の基礎控除引き上げ」「規制緩和」をメイン公約にする政党の主張を見比べてみてください。';
+            } else if (topId === 'future' && topVal >= 30) {
+                title = '『未来投資イノベーター総理』';
+                headline = 'AI・スタートアップ・再エネに巨額投資！「10年後の日本」を見据えた改革に海外投資家が熱視線';
+                body = `目先のバラマキよりも、日本の稼ぐ力を取り戻す未来投資を選択。経済界やテック業界からは絶賛されましたが、「今すぐの生活が苦しいのに！」と目の前の支援を求める層からは少し距離を置かれています。`;
+                advice = '成長戦略やテクノロジー投資を重視するタイプです。選挙では「科学技術予算の倍増」「DX推進」「エネルギー政策（再エネ・原発の活用方針）」に具体策を持つ政党をチェックしましょう。';
+            } else if (topId === 'welfare' && topVal >= 30) {
+                title = '『安心の福祉国家・シニアの守護神総理』';
+                headline = '医療・年金・介護を徹底強化！お年寄りの笑顔が溢れる一方、若者のSNSでは不満が爆発';
+                body = `超高齢社会の不安を取り除くため、社会保障に手厚く予算を配分。シニア世代からは圧倒的な支持を得ましたが、負担増を感じた若者世代からは「俺たちの未来にも予算を使ってくれ！」と厳しい目が向けられています。`;
+                advice = '「大きな政府・福祉充実路線」を重視するタイプです。現実の選挙では「医療・介護の充実」「最低保障年金の創設」「富裕層・大企業への課税強化による再分配」を掲げる政党が近いです。';
+            } else if (topId === 'defense' && topVal >= 30) {
+                title = '『鉄壁のリアリスト・安全保障総理』';
+                headline = '防衛・外交力を大幅強化！緊迫する国際情勢の中で「日本を守る強いリーダー」と評価';
+                body = `平和と経済の土台は安全保障にあると決断し、防衛・外交予算を大幅増額。外交舞台での発言力が増した一方、国内の福祉や教育予算が圧迫されたことで「大砲よりバター（生活支援）を！」という議論が巻き起こっています。`;
+                advice = '外交・安全保障を最優先するリアリストタイプです。選挙では「防衛力の抜本的強化」「日米同盟の深化」「経済安全保障」に対する各党のスタンスを比較してみてください。';
+            } else {
+                title = '『令和のバランス調整型・現実派総理』';
+                headline = '全世代に目配りした堅実な予算編成！大炎上は回避するも「尖った特徴がない」との声も？';
+                body = `極端な偏りを避け、子育て・福祉・減税・防衛・未来投資のバランスを保った現実的な予算を組みました。大きな破綻はなく安定した政権運営を実現しましたが、SNSでは「もっと大胆な改革が見たかった」という贅沢な注文も出ています。`;
+                advice = '現実的なバランス感覚を持つあなた。選挙では、極端なスローガンを叫ぶ政党よりも、「現実的な財源の裏付け」と「複数の課題の優先順位」を丁寧に説明している候補者・政党が合いそうです！';
+            }
+
+            // 結果画面のDOM更新
+            lastDiagnosisTitle = title;
+            document.getElementById('result-title').textContent = `${title} 誕生！`;
+            document.getElementById('result-headline').textContent = headline;
+            document.getElementById('result-body').textContent = body;
+            document.getElementById('election-advice').textContent = advice;
+            document.getElementById('news-ticker').textContent = `【速報】${title}による予算編成から3年が経過…若者支持率${currentStats.youth}%、シニア支持率${currentStats.senior}%を記録…`;
+
+            document.getElementById('final-youth').textContent = `${currentStats.youth}%`;
+            document.getElementById('final-senior').textContent = `${currentStats.senior}%`;
+            document.getElementById('final-economy').textContent = `${currentStats.economy}%`;
+
+            // 画面切り替え
+            document.getElementById('screen-simulator').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 項目IDから日本語名を取得
+        function getItemName(id) {
+            const found = budgetItems.find(item => item.id === id);
+            return found ? found.name : '';
+        }
+
+        // やり直す
+        function retryGame() {
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-simulator').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // SNSシェア用テキストのコピー（execCommand使用）
+        function copyShareText() {
+            const total = Object.values(currentBudgets).reduce((sum, val) => sum + val, 0);
+            const shareText = `【国家予算100兆円シミュレーター】\nもし私が総理大臣になったら…\n診断結果：${lastDiagnosisTitle}（予算合計：${total}兆円）\n📱若者支持率：${currentStats.youth}% / 🍵シニア支持率：${currentStats.senior}% / 📈経済：${currentStats.economy}%\n\nあなたなら100兆円どう使う？ #国家予算100兆円シミュレーター #選挙に行こう`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = shareText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast();
+            } catch (err) {
+                console.error('Copy failed', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // トースト表示
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // モーダル開閉
+        function toggleInfoModal(show) {
+            const modal = document.getElementById('info-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // ページ読み込み時に初期化
+        window.onload = initApp;
+    </script>
+</body>
+</html>
